@@ -181,9 +181,9 @@ html,body{height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:trans
 #pro-gate input:focus{border-color:var(--or);box-shadow:0 0 0 3px rgba(253,97,6,.14)}
 #pro-gate #pro-lg-btn{margin-top:24px}
 #pro-gate .pxbadge{display:inline-block;background:#fff1e9;color:#FD6106;font-size:11px;font-weight:800;letter-spacing:1.3px;padding:6px 14px;border-radius:20px;margin:0 0 14px}#pro-gate .pxsec{background:#fff;color:#023072;border:1px solid #e3e8ef;box-shadow:none;margin-top:12px}#pro-lg-err,#pro-cd-err,#pro-es-err,#pro-np-err{color:#C62828;font-size:13px;margin-top:12px;min-height:18px}#pro-gate .pxlk{display:block;margin:6px auto 0;background:none;border:0;color:#023072;font:700 13px inherit;font-family:inherit;text-decoration:underline;cursor:pointer;padding:8px}#pro-gate .pxlk:focus-visible{outline:2px solid #FD6106;border-radius:8px}
-#pro-bar{position:fixed;right:10px;bottom:10px;z-index:20;display:none;align-items:center;gap:8px;font:11px 'Plus Jakarta Sans',Inter,'Segoe UI',Arial,sans-serif}
+#pro-bar{position:fixed;right:10px;bottom:10px;z-index:20;display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 20px);font:11px 'Plus Jakarta Sans',Inter,'Segoe UI',Arial,sans-serif}
 #pro-sync{background:#fff;color:#435675;border:1px solid #e3e8ef;border-left:4px solid #9E9E9E;border-radius:20px;padding:4px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-#pro-out{background:#fff;color:#023072;border:1px solid #e3e8ef;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}#pro-nt{background:#FD6106;color:#fff;border:0;border-radius:20px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}</style>
+.pro-av,#pro-out{background:#fff;color:#023072;border:1px solid #e3e8ef;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}#pro-nt{background:#FD6106;color:#fff;border:0;border-radius:20px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}</style>
 <div id="pro-gate"><div class="pxcd">
 <img id="pro-logo" class="pxlg" alt="IMR" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><div class="pxbadge">DASHBOARD · ACESSO ADMINISTRATIVO</div>
 <div id="pro-chk"><p style="margin:10px 0 0">Verificando acesso…</p></div>
@@ -194,7 +194,7 @@ html,body{height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:trans
 <div id="pro-cad" style="display:none"><button class="pxbk" onclick="proVoltar()" aria-label="Voltar">&#8249;</button><h2>Criar conta</h2><p style="margin-bottom:6px">O acesso ao painel precisa ser liberado pelo administrador.</p><label for="pro-cd-em">E-mail</label><input id="pro-cd-em" type="email" placeholder="voce@email.com" autocomplete="username"><label for="pro-cd-pw">Senha</label><input id="pro-cd-pw" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"><label for="pro-cd-p2">Confirmar senha</label><input id="pro-cd-p2" type="password" placeholder="Repita a senha" autocomplete="new-password" onkeydown="if(event.key==='Enter')proCriar()"><button id="pro-cd-btn" class="pxbt" style="margin-top:24px" onclick="proCriar()">Criar conta</button><div id="pro-cd-err"></div></div>
 <div id="pro-pend" style="display:none"><h2>Aguardando liberação</h2><p id="pro-pend-tx"></p><button class="pxbt pxsec" onclick="proSairPend()">Sair</button></div>
 </div></div>
-<div id="pro-bar"><span id="pro-sync">Sincronizado</span><button id="pro-nt" onclick="proAvisos()" style="display:none">Ativar avisos</button><button id="pro-inst" onclick="proInstall()" style="display:none">Instalar app</button><button id="pro-out" onclick="proSair()">Sair</button></div>
+<div id="pro-bar"><span id="pro-sync">Sincronizado</span><button id="pro-som" class="pro-av" onclick="proAlterna('proSom')">Som</button><button id="pro-vib" class="pro-av" onclick="proAlterna('proVib')">Vibrar</button><button id="pro-nt" onclick="proAvisos()" style="display:none">Ativar avisos</button><button id="pro-inst" onclick="proInstall()" style="display:none">Instalar app</button><button id="pro-out" onclick="proSair()">Sair</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>(function(){
 var URL_='https://ftnhcbhgfeymwbjywdmp.supabase.co',KEY='sb_publishable_L0NsRLPB18V1E7jTkWja8Q_NlaTYj6L';
 var SYNC=['servillyData','proConfig','proApp','proFotos','proDocs','proFunil','proSbImp'];
@@ -402,12 +402,17 @@ window.proSetStatus=function(id,status,keep){ var q=stq().filter(function(x){ret
 var rt=null,lastLive=0,naoLidas=0,titulo0=document.title,fotoN=0,fotoTm=null,fotoCli='';
 function unlockAudio(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var c=window.__ac||(window.__ac=new A());if(c.state==='suspended')c.resume()}catch(e){}}
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
-function bip(){try{unlockAudio();var c=window.__ac;if(!c)return;[[880,0],[1175,.2]].forEach(function(n){var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+n[1];o.type='sine';o.frequency.value=n[0];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.28,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.45)})}catch(e){}}
+function ligado(k){return ls(k)!=='0'}
+function pintaAv(){[['pro-som','proSom','Som'],['pro-vib','proVib','Vibrar']].forEach(function(a){var e=G(a[0]);if(e)e.textContent=a[2]+': '+(ligado(a[1])?'ligado':'desligado')})}
+window.proAlterna=function(k){put(k,ligado(k)?'0':'1');pintaAv();unlockAudio();if(ligado(k)){if(k==='proSom')bip(true);else if(navigator.vibrate)navigator.vibrate(300);else toast('Este aparelho não permite vibrar pelo navegador.')}};
+setTimeout(pintaAv,0);document.addEventListener('pointerdown',unlockAudio,{once:true});
+function bip(teste){try{if(!teste&&ligado('proVib')&&navigator.vibrate)navigator.vibrate([200,100,200]);if(!ligado('proSom'))return;unlockAudio();var c=window.__ac;if(!c)return;[[880,0],[1175,.2]].forEach(function(n){var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+n[1];o.type='sine';o.frequency.value=n[0];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.28,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.45)})}catch(e){}}
 function notifSys(t,b){
  if(!('Notification' in window)||Notification.permission!=='granted')return;
  var ic=(document.querySelector('.brand img')||{}).src||undefined,o={body:b,icon:ic,tag:'pro-live'};
  try{var n=new Notification(t,o);n.onclick=function(){try{window.focus();n.close()}catch(e){}}}
  catch(e){try{navigator.serviceWorker.getRegistration().then(function(r){if(r)r.showNotification(t,o)})}catch(x){}}}
+window.proAvisar=function(t,b){avisar(t,b)};
 function avisar(t,b){
  lastLive=Date.now();bip();
  try{if(typeof toast==='function')toast(t+(b?' — '+b:''))}catch(e){}
@@ -1634,14 +1639,14 @@ var fd=function(d){return d?new Date(d).toLocaleDateString('pt-BR'):'—'};
 var opts=function(sel){return Object.keys(CLS).map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+CLS[k]+'</option>'}).join('')};
 function page(){return '<div class="pg-k">CADASTROS</div><div class="pg-t"><h1>Controle de Clientes</h1></div><p class="pg-s">Controle quem usa o app de agendamento: veja o histórico, bloqueie, desbloqueie e anote observações.</p>'+
  '<div class="pg-b"><button class="pg-btn" onclick="CCtl.novo()">+ Cadastrar cliente</button> <button class="pg-btn o" onclick="CCtl.load()">Atualizar</button></div>'+
- '<div class="cc-bar"><input id="cc_q" placeholder="Buscar por nome, e-mail ou telefone" oninput="CCtl.q(this.value)"><select onchange="CCtl.f(this.value)"><option value="todos">Todos</option><option value="ativo">Ativos</option><option value="bloqueado">Bloqueados</option></select></div><div id="cc_st"></div><div class="pg-card" style="padding:0;overflow:hidden"><div id="cc_list" class="tablewrap"></div></div>'}
+ '<div class="cc-bar"><input id="cc_q" placeholder="Buscar por nome, e-mail ou telefone" oninput="CCtl.q(this.value)"><select onchange="CCtl.f(this.value)"><option value="todos">Todos</option><option value="ativo">Ativos</option><option value="bloqueado">Bloqueados</option><option value="pendente">Aguardando aprovação</option></select></div><div id="cc_st"></div><div class="pg-card" style="padding:0;overflow:hidden"><div id="cc_list" class="tablewrap"></div></div>'}
 function paint(){var l=G('cc_list');if(!l)return;var R=CL.rows,q=CL.q.toLowerCase();
  G('cc_st').innerHTML='<div class="cc-st"><div><b>'+R.length+'</b>clientes</div><div><b>'+R.filter(function(r){return r.status==='ativo'}).length+'</b>ativos</div><div><b>'+R.filter(function(r){return r.status==='bloqueado'}).length+'</b>bloqueados</div></div>';
  if(CL.err){l.innerHTML='<div class="empty" style="padding:20px">Não foi possível carregar: '+E(CL.err)+'<br>Confira se o SQL do arquivo 1-SQL-controle-de-clientes.sql já foi executado no Supabase.</div>';return}
- var F=R.filter(function(r){return(CL.f==='todos'||r.status===CL.f)&&(!q||(r.nome+' '+r.email+' '+r.telefone).toLowerCase().indexOf(q)>=0)});
+ var F=R.filter(function(r){return(CL.f==='todos'||(CL.f==='pendente'?r.pendente:r.status===CL.f))&&(!q||(r.nome+' '+r.email+' '+r.telefone).toLowerCase().indexOf(q)>=0)});
  l.innerHTML=F.length?'<table><thead><tr><th>Cliente</th><th>Telefone</th><th>Status</th><th>Classificação</th><th>Agend.</th><th>Último acesso</th><th style="text-align:right">Ações</th></tr></thead><tbody>'+F.map(function(r){var bl=r.status==='bloqueado';
-  return '<tr><td><b>'+E(r.nome||'—')+'</b>'+(r.eh_admin?'<span class="cc-t">Admin</span>':'')+(r.user_id?'':'<span class="cc-t">Pré-cadastro</span>')+'<br><small>'+E(r.email)+'</small></td><td>'+E(r.telefone||'—')+'</td><td><span class="ust '+(bl?'cc-b':'')+'" style="padding:2px 6px">'+(bl?'Bloqueado':'Ativo')+'</span></td><td>'+CLS[r.classificacao]+'</td><td>'+r.total_agendamentos+'</td><td>'+fd(r.ultimo_acesso)+'</td><td style="text-align:right;white-space:nowrap"><button class="smallbtn" onclick="CCtl.ficha(\''+r.id+'\')">Ficha</button> '+(r.eh_admin?'':'<button class="smallbtn" onclick="CCtl.ficha(\''+r.id+'\')">'+(bl?'Desbloquear':'Bloquear')+'</button>')+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty" style="padding:20px">Nenhum cliente encontrado.</div>'}
-async function load(){var sb=window.__sb;if(!sb)return;var r=await sb.rpc('admin_listar_clientes');CL.err=r.error?r.error.message:'';CL.rows=r.data||[];paint()}
+  return '<tr><td><b>'+E(r.nome||'—')+'</b>'+(r.eh_admin?'<span class="cc-t">Admin</span>':'')+(r.user_id?'':'<span class="cc-t">Pré-cadastro</span>')+'<br><small>'+E(r.email)+'</small></td><td>'+E(r.telefone||'—')+'</td><td><span class="ust '+(bl?'cc-b':'')+'" style="padding:2px 6px">'+(bl?'Bloqueado':(r.pendente?'Aguardando aprovação':'Ativo'))+'</span></td><td>'+CLS[r.classificacao]+'</td><td>'+r.total_agendamentos+'</td><td>'+fd(r.ultimo_acesso)+'</td><td style="text-align:right;white-space:nowrap">'+(r.pendente&&!bl?'<button class="smallbtn" onclick="CCtl.aprovar(\''+r.id+'\')">Aprovar</button> ':'')+'<button class="smallbtn" onclick="CCtl.ficha(\''+r.id+'\')">Ficha</button> '+(r.eh_admin?'':'<button class="smallbtn" onclick="CCtl.ficha(\''+r.id+'\')">'+(bl?'Desbloquear':'Bloquear')+'</button>')+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty" style="padding:20px">Nenhum cliente encontrado.</div>'}
+async function load(){var sb=window.__sb;if(!sb)return;var r=await sb.rpc('admin_listar_clientes');CL.err=r.error?r.error.message:'';CL.rows=r.data||[];var p=await sb.rpc('admin_pendentes');if(p.error){toast('Aprovação indisponível: '+p.error.message)}else{var ids=(p.data||[]).map(function(x){return x.id});CL.rows.forEach(function(x){x.pendente=ids.indexOf(x.id)>=0});CL.rows.sort(function(a,b){return b.pendente-a.pendente})}paint()}
 function close(){var o=G('cc_ov');if(o)o.remove()}
 function modal(h){close();var o=document.createElement('div');o.className='cc-ov';o.id='cc_ov';o.innerHTML='<div class="cc-md cc-f">'+h+'</div>';document.body.appendChild(o)}
 async function call(fn,args,ok){var r=await window.__sb.rpc(fn,args);if(r.error){toast('Erro: '+r.error.message);return}toast(ok);close();load()}
@@ -1657,13 +1662,29 @@ function ficha(id){var r=CL.rows.find(function(x){return x.id===id});if(!r)retur
  window.__sb.from('solicitacoes').select('*').eq('user_id',r.user_id).limit(100).then(function(x){var h=G('cc_h');if(!h)return;var d=(x.data||[]).sort(function(a,b){return(b.ts||0)-(a.ts||0)});
   h.innerHTML=d.length?'<table><tr><th>Serviço</th><th>Data</th><th>Status</th></tr>'+d.map(function(s){return '<tr><td>'+E(s.servico)+'</td><td>'+E(s.data)+' '+E(s.hora)+'</td><td>'+E(s.status)+'</td></tr>'}).join('')+'</table>':'<small>Nenhum agendamento.</small>'})}
 function novo(){modal('<h2>Cadastrar cliente</h2><small>Quando ele criar a conta no app com este e-mail, já entra com estas informações.</small><label>Nome</label><input id="cc_n"><label>E-mail</label><input id="cc_e" type="email"><label>Telefone</label><input id="cc_t"><label>Classificação</label><select id="cc_c">'+opts('normal')+'</select><label>Observações internas</label><textarea id="cc_o"></textarea><div class="cc-row"><button class="pg-btn" onclick="CCtl.criar()">Cadastrar</button><button class="pg-btn o" onclick="CCtl.close()">Cancelar</button></div>')}
-window.CCtl={load:load,close:close,ficha:ficha,novo:novo,q:function(v){CL.q=v;paint()},f:function(v){CL.f=v;paint()},
+window.CCtl={aprovar:function(id){if(confirm('Aprovar este cliente para enviar pedidos e fotos?'))call('admin_aprovar_cliente',{p_id:id},'Cliente aprovado.')},load:load,close:close,ficha:ficha,novo:novo,q:function(v){CL.q=v;paint()},f:function(v){CL.f=v;paint()},
  salvar:function(id){call('admin_salvar_cliente',{p_id:id,p_nome:V('cc_n'),p_telefone:V('cc_t'),p_classificacao:V('cc_c'),p_obs:V('cc_o')},'Cliente salvo.')},
  criar:function(){if(!/^\S+@\S+\.\S+$/.test(V('cc_e')))return toast('Informe um e-mail válido.');call('admin_cadastrar_cliente',{p_nome:V('cc_n'),p_email:V('cc_e'),p_telefone:V('cc_t'),p_classificacao:V('cc_c'),p_obs:V('cc_o')},'Cliente cadastrado.')},
  status:function(id,bloq){if(bloq&&!confirm('Bloquear este cliente? Ele será desconectado do app e não poderá fazer novos agendamentos.'))return;
   call('admin_set_status',{p_id:id,p_status:bloq?'bloqueado':'ativo',p_motivo:bloq?V('cc_m'):null},bloq?'Cliente bloqueado.':'Cliente desbloqueado.')}};
 var _s=special;special=function(p){return p==='Controle de Clientes'?page():_s(p)};
 var _r=render;render=function(){_r();if(current==='Controle de Clientes')load()};
+})();
+</script>
+<script>
+/* Aviso de cadastro aguardando aprovação (com o painel aberto) */
+(function(){
+let vistos=null;
+async function ver(){const sb=window.__sb;let b=document.getElementById('cad-pend');
+ let ok=false;try{ok=sessionStorage.getItem('proAuthOk')==='1'}catch(e){}
+ if(!sb||!ok){if(b)b.remove();return}
+ const r=await sb.rpc('admin_pendentes');if(r.error)return;const ids=(r.data||[]).map(x=>x.id);
+ const novos=ids.filter(id=>!vistos||!vistos.has(id));vistos=new Set(ids);
+ if(!ids.length){if(b)b.remove();return}
+ if(!b){b=document.createElement('button');b.id='cad-pend';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(66px + env(safe-area-inset-top,0px));white-space:nowrap;font-size:13px;z-index:9000;background:#C62828;color:#fff;border:0;border-radius:24px;padding:12px 18px;font-weight:700;cursor:pointer';b.onclick=()=>go('Controle de Clientes');document.body.appendChild(b)}
+ b.textContent=ids.length+(ids.length>1?' cadastros aguardando aprovação':' cadastro aguardando aprovação');
+ if(novos.length&&window.proAvisar)window.proAvisar('Novo cadastro no app','Abra o Controle de Clientes para aprovar.')}
+setTimeout(ver,3000);setInterval(ver,15000);
 })();
 </script>
 </body></html>

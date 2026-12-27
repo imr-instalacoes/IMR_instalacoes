@@ -906,4 +906,26 @@ function fit(){h.style.zoom="";h.classList.remove("zf");
  if(coarse&&w>=600&&screen.width<w*0.85){var z=Math.min(w/440,3);h.style.zoom=z;h.style.setProperty("--z",z);h.classList.add("zf")}}
 fit();addEventListener("orientationchange",function(){setTimeout(fit,250)});addEventListener("resize",function(){clearTimeout(fit.t);fit.t=setTimeout(fit,200)})}catch(e){}})();
 </script>
+<script>
+/* Aprovação de cadastro: sem aprovação o app fica fechado (o bloqueio dos dados está no banco) */
+(function(){
+let falhou=false;
+const chave=u=>"proLib:"+u.uid;
+const liberado=u=>{try{return localStorage.getItem(chave(u))==="1"}catch(e){return false}};
+function tela(){const u=state.user;let g=document.getElementById("gate");
+ if(!u||!u.uid||liberado(u)){if(g)g.remove();return}
+ if(!g){g=document.createElement("div");g.id="gate";g.style.cssText="position:fixed;inset:0;z-index:99999;background:#fff;color:#111;overflow:auto;padding:80px 24px;text-align:center";document.body.appendChild(g)}
+ const h=`<h1 class="heading">Aguardando aprovação</h1><p>${falhou?"Não foi possível verificar seu cadastro. Confira a internet.":"Recebemos seu cadastro. O acesso ao app é liberado depois que a IMR aprovar."}</p>${WA?`<a class="primary" style="text-decoration:none" target="_blank" rel="noopener" href="${waLink("Olá! Criei minha conta no app IMR e aguardo aprovação.")}">Falar no WhatsApp</a>`:""}<button class="secondary" id="gate-ver">Verificar novamente</button><button class="secondary" id="gate-sair">Sair</button>`;
+ if(g.dataset.h!==h){g.dataset.h=h;g.innerHTML=h;g.querySelector("#gate-ver").onclick=checar;g.querySelector("#gate-sair").onclick=async()=>{await logout();tela()}}}
+async function checar(){const c=sbc(),u=state.user;if(!u||!u.uid){tela();return}
+ try{if(!c||!navigator.onLine)throw 0;const r=await c.rpc("meu_aprovado");if(r.error||typeof r.data!=="boolean")throw 0;falhou=false;
+  if(r.data)localStorage.setItem(chave(u),"1");else localStorage.removeItem(chave(u))}catch(e){falhou=true}
+ tela()}
+const _render=render;let ultimo=null;
+render=function(){_render();tela();const u=state.user;if(u&&u.uid&&u.uid!==ultimo){ultimo=u.uid;checar()}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checar()});
+setInterval(checar,10000);
+tela();checar();
+})();
+</script>
 </body></html>
