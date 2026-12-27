@@ -1,5 +1,5 @@
 /* Service worker do IMR Dashboard (escopo: apenas DASHBOARD-IMR_APP.html) */
-var CACHE = 'imr-painel-v5';
+var CACHE = 'imr-painel-v6';
 var PAGE = 'DASHBOARD-IMR_APP.html';
 var SHELL = [
   PAGE,
@@ -64,4 +64,25 @@ self.addEventListener('fetch', function (e) {
       });
     })
   );
+});
+
+// Notificação push: chega mesmo com o painel fechado
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.titulo || 'IMR', {
+    body: d.texto || 'Há uma novidade no painel.',
+    icon: 'icon-192.png?v=11',
+    tag: d.tipo || 'imr',
+    renotify: true,
+    vibrate: [200, 100, 200]
+  }));
+});
+
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) {
+    for (var i = 0; i < l.length; i++) if (l[i].url.indexOf(PAGE) >= 0) return l[i].focus();
+    return self.clients.openWindow(PAGE);
+  }));
 });
