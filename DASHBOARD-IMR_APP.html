@@ -228,7 +228,16 @@ async function flush(){
   setDirty(dirty().filter(function(k){return ls(k)!==snap[k]}));ok=true;status(dirty().length?'pend':'ok')}
  catch(e){status('off')}
  busy=false;return ok}
+/* Cancelamentos feitos pelo cliente no app */
+async function cancelados(){
+ try{var r=await sb.from('solicitacoes').select('id').eq('status','cancelado');if(r.error||!r.data||!r.data.length)return false;
+  var ids={},n=0,d=JSON.parse(ls('servillyData')||'{}');r.data.forEach(function(x){ids[String(x.id)]=1});
+  (d['Solicitações']||[]).forEach(function(s){if(s.SbId&&ids[s.SbId]&&s.Status!=='Cancelado'){s.Status='Cancelado';n++}});
+  if(!n)return false;put('servillyData',JSON.stringify(d));var x=dirty();if(x.indexOf('servillyData')<0){x.push('servillyData');setDirty(x)}return true}
+ catch(e){return false}}
 async function importar(){
+ var c=await cancelados();return await importarNovos()||c}
+async function importarNovos(){
  try{var r=await sb.from('solicitacoes').select('*').eq('status','pendente');if(r.error||!r.data||!r.data.length)return false;
   var imp=JSON.parse(ls('proSbImp')||'[]'),d=JSON.parse(ls('servillyData')||'{}'),n=0;d['Solicitações']=d['Solicitações']||[];
   r.data.forEach(function(s){var id=String(s.id);if(imp.indexOf(id)>=0)return;imp.push(id);n++;
