@@ -195,7 +195,7 @@ html,body{height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:trans
 <div id="pro-cad" style="display:none"><button class="pxbk" onclick="proVoltar()" aria-label="Voltar">&#8249;</button><h2>Criar conta</h2><p style="margin-bottom:6px">O acesso ao painel precisa ser liberado pelo administrador.</p><label for="pro-cd-em">E-mail</label><input id="pro-cd-em" type="email" placeholder="voce@email.com" autocomplete="username"><label for="pro-cd-pw">Senha</label><input id="pro-cd-pw" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"><label for="pro-cd-p2">Confirmar senha</label><input id="pro-cd-p2" type="password" placeholder="Repita a senha" autocomplete="new-password" onkeydown="if(event.key==='Enter')proCriar()"><button id="pro-cd-btn" class="pxbt" style="margin-top:24px" onclick="proCriar()">Criar conta</button><div id="pro-cd-err"></div></div>
 <div id="pro-pend" style="display:none"><h2>Aguardando liberação</h2><p id="pro-pend-tx"></p><button class="pxbt pxsec" onclick="proSairPend()">Sair</button></div>
 </div></div>
-<div id="pro-bar"><span id="pro-sync">Sincronizado</span><button id="pro-som" class="pro-av" onclick="proAlterna('proSom')">Som</button><button id="pro-vib" class="pro-av" onclick="proAlterna('proVib')">Vibrar</button><button id="pro-push" class="pro-av" onclick="proPush()">Avisos com painel fechado</button><button id="pro-nt" onclick="proAvisos()" style="display:none">Ativar avisos</button><button id="pro-inst" onclick="proInstall()" style="display:none">Instalar app</button><button id="pro-out" onclick="proSair()">Sair</button></div>
+<div id="pro-bar"><span id="pro-sync">Sincronizado</span><button id="pro-som" class="pro-av" onclick="proAlterna('proSom')">Som</button><button id="pro-vib" class="pro-av" onclick="proAlterna('proVib')">Vibrar</button><button id="pro-push" class="pro-av" onclick="proPush()">Avisos com painel fechado: desligado</button><button id="pro-nt" onclick="proAvisos()" style="display:none">Ativar avisos</button><button id="pro-inst" onclick="proInstall()" style="display:none">Instalar app</button><button id="pro-out" onclick="proSair()">Sair</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>(function(){
 var URL_='https://ftnhcbhgfeymwbjywdmp.supabase.co',KEY='sb_publishable_L0NsRLPB18V1E7jTkWja8Q_NlaTYj6L';
 var SYNC=['servillyData','proConfig','proApp','proFotos','proDocs','proFunil','proSbImp'];
@@ -268,7 +268,7 @@ async function pull(first){
 function aok(){try{return sessionStorage.getItem('proAuthOk')==='1'}catch(e){return false}}
 function show(id,on){var e=G(id);if(e)e.style.display=on?'':'none'}
 function msg(t,id){var e=G(id||'pro-lg-err');e.style.color='';e.textContent=t||''}
-function start(){ready=true;show('pro-gate',false);G('pro-bar').style.display='flex';status(dirty().length?'pend':'ok');liveStart();upBtn();if('Notification' in window&&Notification.permission==='granted')assinar().catch(function(e){console.warn('Push',e)})}
+function start(){ready=true;show('pro-gate',false);G('pro-bar').style.display='flex';status(dirty().length?'pend':'ok');liveStart();upBtn();if('Notification' in window&&Notification.permission==='granted'&&ls('proPushOff')!=='1')assinar().catch(function(e){console.warn('Push',e)})}
 async function pend(t){
  var em='';try{em=(await sb.auth.getSession()).data.session.user.email||''}catch(e){}
  show('pro-chk',false);show('pro-form',false);show('pro-cad',false);show('pro-welcome',false);
@@ -425,10 +425,16 @@ async function assinar(){
  var r=await sb.from('push_aparelhos').upsert({endpoint:sub.endpoint,sub:sub.toJSON()},{onConflict:'endpoint'});
  if(r.error)throw new Error(r.error.message);
  pushOn=true;var bt=G('pro-push');if(bt){bt.textContent='Avisos com painel fechado: ligado';bt.classList.add('on')}}
+async function desligarPush(){
+ var reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();
+ if(sub){var r=await sb.from('push_aparelhos').delete().eq('endpoint',sub.endpoint);if(r.error)console.warn('Push',r.error.message);
+  if(!await sub.unsubscribe())throw new Error('o navegador não desligou o aviso.')}
+ put('proPushOff','1');pushOn=false;var bt=G('pro-push');if(bt){bt.textContent='Avisos com painel fechado: desligado';bt.classList.remove('on')}}
 window.proPush=async function(){unlockAudio();
+ if(pushOn){try{await desligarPush();toast('Avisos com painel fechado desligados neste aparelho.')}catch(e){toast('Não foi possível desligar: '+e.message)}return}
  try{if(!('Notification' in window))throw new Error('Este navegador não permite. No iPhone, adicione o painel à Tela de Início.');
   if(await Notification.requestPermission()!=='granted')throw new Error('Permissão de notificação negada.');
-  await assinar();upBtn();toast('Este aparelho vai receber os avisos.')}catch(e){toast('Não foi possível ativar: '+e.message)}};
+  await assinar();put('proPushOff','0');upBtn();toast('Este aparelho vai receber os avisos.')}catch(e){toast('Não foi possível ativar: '+e.message)}};
 var fotosVistas=null;
 async function verFotos(){
  try{var r=await sb.from('fotos').select('id,cliente,email').order('criado_em',{ascending:false}).limit(30);if(r.error||!r.data)return;
