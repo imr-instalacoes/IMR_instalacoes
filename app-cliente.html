@@ -370,6 +370,7 @@ async function doLogin(e){e.preventDefault();
  const bad=m=>{byId("err").textContent=m},btn=e.target.querySelector("button.primary"),email=byId("email").value.trim().toLowerCase(),pw=byId("password").value;
  if(!EMAIL_RE.test(email))return bad("Informe um e-mail válido.");
  if(!pw)return bad("Informe sua senha.");
+ if(email===ADMIN_EMAIL)return bad("E-mail ou senha inválidos."); /* login do dashboard não entra no app do cliente */
  const w=lockLeft();if(w)return bad("Muitas tentativas. Aguarde "+w+" segundos.");
  const c=sbc();if(!c||!navigator.onLine)return bad("Sem conexão. Conecte-se à internet para entrar.");
  bad("");btn.disabled=true;
@@ -396,7 +397,7 @@ function hydrate(u){const md=u.user_metadata||{},users=load("proUsers",[]),em=(u
  store("proUsers",[...users.filter(x=>(x.email||"").toLowerCase()!==em&&x.uid!==u.id),rec]);state.user=rec;loadAppts(u.id,claim);proCheca()}
 /* PRO: confirma com o servidor se o cliente continua liberado */
 async function proCheca(){const c=sbc();if(!c||!navigator.onLine)return;try{const r=await c.rpc("meu_status");if(!r.error&&r.data==="bloqueado"){try{await c.auth.signOut({scope:"local"})}catch(x){}state.user=null;state.notice="Acesso indisponível. Entre em contato com a IMR.";go("login")}}catch(x){}}
-function startSession(u){hydrate(u);state.tab="inicio";go("home");flushOutbox();pullMine();pullStatus();syncPhotos()}
+function startSession(u){if((u.email||"").toLowerCase()===ADMIN_EMAIL){const c=sbc();if(c)c.auth.signOut({scope:"local"}).catch(()=>{});state.user=null;state.notice="E-mail ou senha inválidos.";return go("login")}hydrate(u);state.tab="inicio";go("home");flushOutbox();pullMine();pullStatus();syncPhotos()}
 const apKey=()=>"proAppts:"+((state.user&&state.user.uid)||"anon");
 function saveAppts(){if(state.user&&state.user.uid)store(apKey(),state.appointments)}
 function loadAppts(uid,claim){let l=load("proAppts:"+uid,null);
@@ -462,7 +463,7 @@ async function boot(){const c=sbc(),clean=()=>{try{history.replaceState(null,"",
   return confirmedDone(ss)}
  state.page=window.CARDMODE?"card":"cover";render();
  if(c){if(!KEEP_SESSION){c.auth.signOut({scope:"local"}).catch(()=>{})}
-  else{const ss=await sess();if(ss&&ss.user&&ss.user.email_confirmed_at){hydrate(ss.user);if(state.page==="cover")render();pullMine();pullStatus()}}}}
+  else{const ss=await sess();if(ss&&ss.user&&(ss.user.email||"").toLowerCase()===ADMIN_EMAIL){try{await c.auth.signOut({scope:"local"})}catch(e){}}else if(ss&&ss.user&&ss.user.email_confirmed_at){hydrate(ss.user);if(state.page==="cover")render();pullMine();pullStatus()}}}}
 
 
 function pwHash(p){p="pro|"+p;let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<p.length;i++){const c=p.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
