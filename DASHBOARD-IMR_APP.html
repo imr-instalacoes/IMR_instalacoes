@@ -207,6 +207,17 @@ function setDirty(a){put('proSyncDirty',JSON.stringify(a))}
 function status(s){var e=G('pro-sync'),m={ok:['#2E7D32','Sincronizado'],pend:['#F9A825','Salvando…'],off:['#C62828','Sem conexão — salvo só neste aparelho'],local:['#9E9E9E','Modo local']}[s];if(e&&m){e.style.borderLeftColor=m[0];e.textContent=m[1]}}
 function mark(k){var d=dirty();if(d.indexOf(k)<0){d.push(k);setDirty(d)}status('pend');clearTimeout(timer);timer=setTimeout(flush,1500)}
 Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(this===localStorage&&ready&&SYNC.indexOf(k)>=0)mark(k);if(this===localStorage&&ready&&k==='servillyData'){clearTimeout(osT);osT=setTimeout(function(){osPush(true)},1200)}};
+/* Neutraliza HTML em textos enviados por clientes antes de chegarem à tela */
+function limpa(v,k){
+ if(typeof v==='string'){if(/url|photo|foto|avatar/i.test(k||''))return /^https:\/\/[^"'<>`\s\\]+$/.test(v)?v:'';return v.replace(/&/g,'＆').replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’').replace(/`/g,'‘').replace(/\\/g,'＼')}
+ if(Array.isArray(v))return v.map(function(x){return limpa(x,k)});
+ if(v&&typeof v==='object'){var o={};Object.keys(v).forEach(function(n){o[n]=limpa(v[n],n)});return o}
+ return v}
+async function fetchSeguro(u,o){
+ var r=await fetch(u,o);
+ if(!/\/rest\/v1\/(solicitacoes|fotos|rpc\/admin_listar_clientes)(\?|$)/.test(String(u&&u.url||u))||!r.ok||r.status===204)return r;
+ var t=await r.text();try{t=JSON.stringify(limpa(JSON.parse(t)))}catch(e){}
+ return new Response(t,{status:r.status,statusText:r.statusText,headers:r.headers})}
 async function flush(){
  if(!sb||busy)return false;var d=dirty();if(!d.length){status('ok');return true}
  if(!navigator.onLine){status('off');return false}
@@ -312,7 +323,7 @@ async function init(){
  if(typeof supabase==='undefined'){
   if(aok()&&!navigator.onLine&&ls('servillyData')!=null){start();status('local');return}
   G('pro-chk').innerHTML='<p>Não foi possível carregar o sistema de login. Verifique a internet (ou bloqueador de anúncios) e tente de novo.</p><button class="pxbt" onclick="location.reload()">Tentar de novo</button>';return}
- sb=supabase.createClient(URL_,KEY);window.__sb=sb;
+ sb=supabase.createClient(URL_,KEY,{global:{fetch:fetchSeguro}});window.__sb=sb;
  sb.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY')window.proNovaSenha()});
  var hp=new URLSearchParams(location.hash.replace(/^#/,''));
  if(hp.get('error_code')||hp.get('error')){limpaUrl();window.proEsq();msg('Este link expirou ou já foi usado. Peça um novo abaixo.','pro-es-err');return}
@@ -401,8 +412,8 @@ function aoVivoFoto(n){
 function liveStart(){
  if(rt||!sb||!sb.channel)return;
  try{rt=sb.channel('pro-live')
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'solicitacoes'},function(p){aoVivoSol(p.new||{})})
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'fotos'},function(p){aoVivoFoto(p.new||{})})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'solicitacoes'},function(p){aoVivoSol(limpa(p.new||{}))})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'fotos'},function(p){aoVivoFoto(limpa(p.new||{}))})
   .subscribe(function(st){if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')console.warn('Tempo real indisponível (usando busca a cada 15s):',st)})}
  catch(e){console.warn('Tempo real',e)}}
 setInterval(atualizarSolicitacoes,15000);
