@@ -313,7 +313,7 @@ function welcome(){app.innerHTML=`<div class="login-wrap"><img class="login-logo
 /* ===== Autenticação: cadastro, confirmação de e-mail, login e recuperação de senha (Supabase Auth) =====
    KEEP_SESSION: true = mantém o cliente conectado ao reabrir o app · CONFIRM_AUTOLOGIN: true = entra direto após confirmar o e-mail */
 const APP_URL=location.origin+location.pathname,KEEP_SESSION=true,CONFIRM_AUTOLOGIN=false;
-const BOOT=(()=>{const p=new URLSearchParams((location.hash||"").replace(/^#/,"")),q=new URLSearchParams(location.search||"");return{has:!!p.get("access_token"),code:q.get("code")||"",type:p.get("type")||q.get("type")||"",err:p.get("error_code")||p.get("error")||q.get("error_code")||q.get("error")||""}})();
+const BOOT=(()=>{const p=new URLSearchParams((location.hash||"").replace(/^#/,"")),q=new URLSearchParams(location.search||"");return{has:!!p.get("access_token"),at:p.get("access_token")||"",rt:p.get("refresh_token")||"",code:q.get("code")||"",type:p.get("type")||q.get("type")||"",err:p.get("error_code")||p.get("error")||q.get("error_code")||q.get("error")||""}})();
 const byId=id=>document.getElementById(id);
 const isNet=x=>!x||!x.status||/fetch|network|retryable/i.test((x.name||"")+" "+(x.message||""));
 const eCode=x=>String((x&&x.code)||"")+" "+String((x&&x.message)||"");
@@ -456,9 +456,9 @@ async function doReset(e){e.preventDefault();const pw=byId("password").value,pw2
 /* ----- abertura do app: trata links de e-mail (confirmação / recuperação) ----- */
 async function boot(){const c=sbc(),clean=()=>{try{history.replaceState(null,"",APP_URL)}catch(e){}};
  if(BOOT.err){clean();state.page="linkerr";return render()}
- if(c&&(BOOT.has||BOOT.code)){clean();let ss=null;try{if(BOOT.code){const x=await c.auth.exchangeCodeForSession(BOOT.code);ss=x.data&&x.data.session}if(!ss)ss=(await c.auth.getSession()).data.session}catch(e){}
+ if(c&&(BOOT.has||BOOT.code)){clean();let ss=null;try{if(BOOT.at&&BOOT.rt){const x=await c.auth.setSession({access_token:BOOT.at,refresh_token:BOOT.rt});ss=x.data&&x.data.session}if(!ss&&BOOT.code){const x=await c.auth.exchangeCodeForSession(BOOT.code);ss=x.data&&x.data.session}if(!ss)ss=(await c.auth.getSession()).data.session}catch(e){}
   if(!ss){state.page="linkerr";return render()}
-  let rec=BOOT.type==="recovery";try{rec=rec||localStorage.getItem("imr_recuperacao")==="1";localStorage.removeItem("imr_recuperacao")}catch(e){}if(rec){state.recovery=true;state.page="reset";return render()}
+  if(BOOT.type==="magiclink"){state.prefill=ss.user.email||"";return startSession(ss.user)}let rec=BOOT.type==="recovery";try{rec=rec||localStorage.getItem("imr_recuperacao")==="1";localStorage.removeItem("imr_recuperacao")}catch(e){}if(rec){state.recovery=true;state.page="reset";return render()}
   if(BOOT.type==="email_change"){try{await c.auth.signOut({scope:"local"})}catch(e){}state.notice="E-mail confirmado. Se a troca foi concluída, entre com o novo e-mail.";state.page="login";return render()}
   return confirmedDone(ss)}
  state.page=window.CARDMODE?"card":"cover";render();
