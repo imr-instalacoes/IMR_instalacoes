@@ -230,11 +230,21 @@ async function flush(){
  busy=false;return ok}
 /* Cancelamentos feitos pelo cliente no app */
 async function cancelados(){
- try{var r=await sb.from('solicitacoes').select('id').eq('status','cancelado');if(r.error||!r.data||!r.data.length)return false;
-  var ids={},n=0,d=JSON.parse(ls('servillyData')||'{}');r.data.forEach(function(x){ids[String(x.id)]=1});
-  (d['Solicitações']||[]).forEach(function(s){if(s.SbId&&ids[s.SbId]&&s.Status!=='Cancelado'){s.Status='Cancelado';n++}});
-  if(!n)return false;put('servillyData',JSON.stringify(d));var x=dirty();if(x.indexOf('servillyData')<0){x.push('servillyData');setDirty(x)}return true}
- catch(e){return false}}
+ try{var r=await sb.from('solicitacoes').select('*').ilike('status','cancel%');if(r.error||!r.data||!r.data.length)return false;
+  var d=JSON.parse(ls('servillyData')||'{}'),imp=JSON.parse(ls('proSbImp')||'[]'),seen=JSON.parse(ls('proSbSt')||'{}'),nomes=[],ch=false;
+  var S=d['Solicitações']=d['Solicitações']||[],O=d['Ordens de Serviço']||[];
+  r.data.forEach(function(x){var id=String(x.id),s=S.find(function(y){return String(y.SbId)===id});
+   if(!s){if(imp.indexOf(id)>=0)return; /* você já excluiu este pedido do painel */
+    imp.push(id);S.push({'SbId':id,'Cliente':x.cliente||'','Telefone':x.zap||'','Origem':'Meu App','Serviço solicitado':x.servico||'','Data':x.data||'','Endereço':x.endereco||'','Horário':x.hora||'','Protocolo':x.protocolo||'','Descrição':x.obs||'','Status':'Cancelado'});nomes.push(x.cliente||'cliente');ch=true;return}
+   if(s.Status!=='Cancelado'){s.Status='Cancelado';nomes.push(s.Cliente||'cliente');ch=true}
+   var o=s.OSNum&&O.find(function(y){return y['Número da OS']===s.OSNum});
+   if(o&&!/conclu|cancel/i.test(o.Status||'')){o.Status='Cancelada';seen[id]='cancelado';ch=true}});
+  if(!ch)return false;
+  put('servillyData',JSON.stringify(d));put('proSbImp',JSON.stringify(imp));put('proSbSt',JSON.stringify(seen));
+  var q=dirty();['servillyData','proSbImp'].forEach(function(k){if(q.indexOf(k)<0)q.push(k)});setDirty(q);
+  if(nomes.length)avisar('Pedido cancelado',nomes.join(', '));
+  return true}
+ catch(e){console.warn('Cancelamentos não verificados',e);return false}}
 async function importar(){
  var c=await cancelados();return await importarNovos()||c}
 async function importarNovos(){
@@ -422,6 +432,7 @@ function liveStart(){
  if(rt||!sb||!sb.channel)return;
  try{rt=sb.channel('pro-live')
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'solicitacoes'},function(p){aoVivoSol(limpa(p.new||{}))})
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'solicitacoes'},function(p){if(/^cancel/i.test((p.new||{}).status||''))atualizarSolicitacoes()})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'fotos'},function(p){aoVivoFoto(limpa(p.new||{}))})
   .subscribe(function(st){if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')console.warn('Tempo real indisponível (usando busca a cada 15s):',st)})}
  catch(e){console.warn('Tempo real',e)}}
@@ -974,7 +985,7 @@ PX.solSync=()=>{let ch=false;
 PX.solSet=(i,st)=>{let r=(data['Solicitações']||[])[i];if(!r)return;if(st==='Cancelado'&&!confirm('Cancelar esta solicitação? O cliente será avisado no app.'))return;
  r.Status=st;if(st==='Confirmado')PX.solOS(r);else if(st==='Cancelado')PX.solOSCancel(r);save();
  let u=st==='Confirmado'?PX.solWa(r):'';if(u)window.open(u,'_blank');
- if(r.SbId&&window.proSetStatus)window.proSetStatus(r.SbId,st==='Confirmado'?'confirmado':'cancelado').then(ok=>{if(!ok)toast('Salvo aqui, mas o aviso ao cliente no app ainda não foi enviado. Tentaremos de novo.')});
+ if(r.SbId&&window.proSetStatus)window.proSetStatus(r.SbId,st==='Confirmado'?'confirmado':'cancelado',st==='Confirmado').then(ok=>{if(!ok)toast('Salvo aqui, mas o aviso ao cliente no app ainda não foi enviado. Tentaremos de novo.')});
  let a=document.getElementById('sl_area');if(a)a.innerHTML=PX.solList();
  toast(st==='Cancelado'?'Solicitação cancelada':u?'Confirmada e ordem de serviço criada! Toque em Enviar no WhatsApp para avisar o cliente.':'Confirmada e ordem de serviço criada, mas o cliente não tem telefone cadastrado.')};
 PX.solList=()=>{let q=(document.getElementById('sl_q')?.value||'').toLowerCase(),all=data['Solicitações']||[],rows=all.map((r,i)=>({...r,__i:i})).reverse().filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q));
