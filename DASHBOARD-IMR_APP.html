@@ -182,6 +182,7 @@ html,body{height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:trans
 #pro-gate #pro-lg-btn{margin-top:24px}
 #pro-gate .pxbadge{display:inline-block;background:#fff1e9;color:#FD6106;font-size:11px;font-weight:800;letter-spacing:1.3px;padding:6px 14px;border-radius:20px;margin:0 0 14px}#pro-gate .pxsec{background:#fff;color:#023072;border:1px solid #e3e8ef;box-shadow:none;margin-top:12px}#pro-lg-err,#pro-cd-err,#pro-es-err,#pro-np-err{color:#C62828;font-size:13px;margin-top:12px;min-height:18px}#pro-gate .pxlk{display:block;margin:6px auto 0;background:none;border:0;color:#023072;font:700 13px inherit;font-family:inherit;text-decoration:underline;cursor:pointer;padding:8px}#pro-gate .pxlk:focus-visible{outline:2px solid #FD6106;border-radius:8px}
 #pro-bar{position:fixed;right:10px;bottom:10px;z-index:20;display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 20px);font:11px 'Plus Jakarta Sans',Inter,'Segoe UI',Arial,sans-serif}
+#pro-bar .pro-av.on{background:#FD6106;border-color:#FD6106;color:#fff;font-weight:800}
 #pro-sync{background:#fff;color:#435675;border:1px solid #e3e8ef;border-left:4px solid #9E9E9E;border-radius:20px;padding:4px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .pro-av,#pro-out{background:#fff;color:#023072;border:1px solid #e3e8ef;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}#pro-nt{background:#FD6106;color:#fff;border:0;border-radius:20px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}</style>
 <div id="pro-gate"><div class="pxcd">
@@ -403,7 +404,7 @@ var rt=null,lastLive=0,naoLidas=0,titulo0=document.title,fotoN=0,fotoTm=null,fot
 function unlockAudio(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var c=window.__ac||(window.__ac=new A());if(c.state==='suspended')c.resume()}catch(e){}}
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
 function ligado(k){return ls(k)!=='0'}
-function pintaAv(){[['pro-som','proSom','Som'],['pro-vib','proVib','Vibrar']].forEach(function(a){var e=G(a[0]);if(e)e.textContent=a[2]+': '+(ligado(a[1])?'ligado':'desligado')})}
+function pintaAv(){[['pro-som','proSom','Som'],['pro-vib','proVib','Vibrar']].forEach(function(a){var e=G(a[0]);if(e){e.textContent=a[2]+': '+(ligado(a[1])?'ligado':'desligado');e.classList.toggle('on',ligado(a[1]))}})}
 window.proAlterna=function(k){put(k,ligado(k)?'0':'1');pintaAv();unlockAudio();if(ligado(k)){if(k==='proSom')bip(true);else if(navigator.vibrate)navigator.vibrate(300);else toast('Este aparelho não permite vibrar pelo navegador.')}};
 setTimeout(pintaAv,0);document.addEventListener('pointerdown',unlockAudio,{once:true});
 function bip(teste){try{if(!teste&&ligado('proVib')&&navigator.vibrate)navigator.vibrate([200,100,200]);if(!ligado('proSom'))return;unlockAudio();var c=window.__ac;if(!c)return;[[880,0],[1175,.2]].forEach(function(n){var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+n[1];o.type='sine';o.frequency.value=n[0];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.28,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.45)})}catch(e){}}
@@ -423,7 +424,7 @@ async function assinar(){
   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
  var r=await sb.from('push_aparelhos').upsert({endpoint:sub.endpoint,sub:sub.toJSON()},{onConflict:'endpoint'});
  if(r.error)throw new Error(r.error.message);
- pushOn=true;var bt=G('pro-push');if(bt)bt.textContent='Avisos com painel fechado: ligado'}
+ pushOn=true;var bt=G('pro-push');if(bt){bt.textContent='Avisos com painel fechado: ligado';bt.classList.add('on')}}
 window.proPush=async function(){unlockAudio();
  try{if(!('Notification' in window))throw new Error('Este navegador não permite. No iPhone, adicione o painel à Tela de Início.');
   if(await Notification.requestPermission()!=='granted')throw new Error('Permissão de notificação negada.');
