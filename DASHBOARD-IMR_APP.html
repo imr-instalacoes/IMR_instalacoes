@@ -267,7 +267,7 @@ async function pull(first){
 function aok(){try{return sessionStorage.getItem('proAuthOk')==='1'}catch(e){return false}}
 function show(id,on){var e=G(id);if(e)e.style.display=on?'':'none'}
 function msg(t,id){var e=G(id||'pro-lg-err');e.style.color='';e.textContent=t||''}
-function start(){ready=true;show('pro-gate',false);show('pro-bar',true);status(dirty().length?'pend':'ok');liveStart();upBtn();if('Notification' in window&&Notification.permission==='granted')assinar().catch(function(e){console.warn('Push',e)})}
+function start(){ready=true;show('pro-gate',false);G('pro-bar').style.display='flex';status(dirty().length?'pend':'ok');liveStart();upBtn();if('Notification' in window&&Notification.permission==='granted')assinar().catch(function(e){console.warn('Push',e)})}
 async function pend(t){
  var em='';try{em=(await sb.auth.getSession()).data.session.user.email||''}catch(e){}
  show('pro-chk',false);show('pro-form',false);show('pro-cad',false);show('pro-welcome',false);
