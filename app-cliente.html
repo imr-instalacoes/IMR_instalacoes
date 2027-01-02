@@ -210,7 +210,7 @@ function applyAppConfig(cfg){try{let c={};for(const k in APP_CFG_DEFAULTS){if(k=
  try{if(!localStorage.getItem("proWA"))WA="55"+appDig(c.telefone)}catch(e){WA="55"+appDig(c.telefone)}
  PIX_KEY="+55"+appDig(c.pix);PIX_NAME=c.pixNome;GOOGLE_REVIEW_URL=c.avaliar;
  SOCIAL={instagram:c.instagram,facebook:c.facebook,tiktok:c.tiktok,youtube:c.youtube,email:"mailto:"+c.email};
- if(Array.isArray(cfg&&cfg.services)&&cfg.services.length){const defs=APP_CFG_DEFAULTS.services;services=defs.map((d,i)=>{const s=cfg.services[i]||{};return[(s.nome&&String(s.nome).trim())?String(s.nome).trim():d[0],(s.descricao&&String(s.descricao).trim())?String(s.descricao).trim():d[1],d[2]]})}
+ if(Array.isArray(cfg&&cfg.services)&&cfg.services.length){const defs=APP_CFG_DEFAULTS.services;const b=[];cfg.services.forEach((s,i)=>{const n=(s&&s.nome&&String(s.nome).trim())?String(s.nome).trim():"";if(!n)return;const ds=(s&&s.descricao&&String(s.descricao).trim())?String(s.descricao).trim():"";b.push([n,ds,defs[i]?defs[i][2]:"tool"])});if(b.length)services=b}
 }catch(e){}}
 async function loadAppConfig(){try{const c=sbc();if(!c)return;const p=c.from("app_config").select("config").eq("id",1).maybeSingle();const r=await Promise.race([p,new Promise(res=>setTimeout(()=>res(null),3000))]);if(r&&!r.error&&r.data&&r.data.config)applyAppConfig(r.data.config)}catch(e){}}
 /* ===== Ícones novos dos serviços (substituem os desenhos antigos) ===== */
